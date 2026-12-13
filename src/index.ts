@@ -2,6 +2,7 @@ import express from 'express';
 import { google } from 'googleapis';
 import fs from 'fs/promises';
 import { pool } from './db.js';
+import { encrypt, decrypt } from './crypto.js';
 
 type SearchAnalyticsRow = {
   keys: string[];      // une liste de textes
