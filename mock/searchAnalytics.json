@@ -1,0 +1,11 @@
+{
+  "rows": [
+    { "keys": ["gabin guitton"], "clicks": 58, "impressions": 104, "ctr": 0.5577, "position": 1.2 },
+    { "keys": ["developpeur webflow freelance"], "clicks": 21, "impressions": 1840, "ctr": 0.0114, "position": 9.4 },
+    { "keys": ["ui designer portfolio"], "clicks": 9, "impressions": 2760, "ctr": 0.0033, "position": 16.8 },
+    { "keys": ["webflow developer france"], "clicks": 14, "impressions": 520, "ctr": 0.0269, "position": 5.1 },
+    { "keys": ["creer site webflow agence"], "clicks": 4, "impressions": 1310, "ctr": 0.0031, "position": 12.7 },
+    { "keys": ["webflow interactions tutorial"], "clicks": 11, "impressions": 3920, "ctr": 0.0028, "position": 21.5 }
+  ],
+  "responseAggregationType": "byProperty"
+}

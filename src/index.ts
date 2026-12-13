@@ -1,1 +1,126 @@
-console.log("Hello")
+import express from 'express';
+import { google } from 'googleapis';
+import fs from 'fs/promises';
+import { pool } from './db.js';
+
+type SearchAnalyticsRow = {
+  keys: string[];      // une liste de textes
+  clicks: number;
+  impressions: number;
+  ctr: number;
+  position: number;
+};
+
+type SearchAnalyticsResponse = {
+  rows: SearchAnalyticsRow[];
+};
+
+const oauth2Client = new google.auth.OAuth2(
+  process.env.GOOGLE_CLIENT_ID,
+  process.env.GOOGLE_CLIENT_SECRET,
+  process.env.GOOGLE_REDIRECT_URI
+);
+
+const searchconsole = google.searchconsole({
+  version: 'v1',
+  auth: oauth2Client
+})
+
+const scopes = [
+  'https://www.googleapis.com/auth/webmasters.readonly'
+];
+
+const readMockData = async (): Promise<SearchAnalyticsResponse> => {
+  const fileContent = await fs.readFile('./mock/searchAnalytics.json', 'utf8');
+  const data = JSON.parse(fileContent);
+  return data;
+};
+
+const app = express();
+const port = 3000;
+
+
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+app.get('/db-health', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT NOW()');
+    res.json({ result: result.rows[0].now });
+  } catch (error) {
+    console.error('Database health check failed:', error);
+    res.status(500).json({ error: 'Database health check failed' });
+  }
+});
+
+
+app.get('/search-analytics', async (req, res) => {
+  try {
+    const data = await readMockData();
+    res.json(data);
+  }
+  catch (error) {
+    console.error('Error reading mock data:', error);
+    res.status(500).json({ error: 'Failed to read mock data' });
+  }
+});
+
+app.get('/opportunities', async (req, res) => {
+  try {
+    const data = await readMockData();
+    const filteredData = data.rows.filter((row) => row.position > 10 && row.impressions > 1000);
+    res.json(filteredData);
+  }
+  catch (error) {
+    console.error('Error reading mock data:', error);
+    res.status(500).json({ error: 'Failed to read mock data' });
+  }
+});
+
+app.get('/auth/google', (req, res) => {
+  const url = oauth2Client.generateAuthUrl({
+    // 'offline' -> (gets refresh_token)
+    access_type: 'offline',
+
+    scope: scopes
+  });
+
+  res.redirect(url);
+});
+
+app.get('/auth/google/callback', async (req, res) => {
+  const code = req.query.code;
+  if (typeof code !== 'string') {
+    return res.status(400).json({ error: 'Code is required' });
+  }
+
+  try {
+    const { tokens } = await oauth2Client.getToken(code);
+    oauth2Client.setCredentials(tokens);
+
+    const sitesList = await searchconsole.sites.list();
+    const siteUrl = sitesList.data.siteEntry?.[0]?.siteUrl;
+    if (!siteUrl) {
+      return res.status(400).json({ error: 'No site found' });
+    }
+
+    const searchAnalytics = await searchconsole.searchanalytics.query({
+      siteUrl: siteUrl,
+      requestBody: {
+        startDate: '2026-11-11',
+        endDate: '2026-12-09',
+        dimensions: ['query']
+      }
+    });
+    console.log(searchAnalytics.data);
+    res.json({ status: 'ok' });
+  } catch (error) {
+    console.error('Google auth callback failed:', error);
+    res.status(500).json({ error: 'Google authentication failed' });
+  }
+});
+
+app.listen(port, () => {
+  console.log(`Server launched on http://localhost:${port}`);
+});
