@@ -142,6 +142,24 @@ app.get('/auth/google/callback', async (req, res) => {
   }
 });
 
-app.listen(port, () => {
+const loadGoogleCredentials = async () => {
+  try {
+    const result = await pool.query('SELECT refresh_token_encrypted FROM google_connections WHERE account_id = $1', [1]);
+    if (result.rows.length === 0) {
+      console.log('No Google credentials found in the database.');
+      return;
+    }
+    const refreshTokenEncrypted = result.rows[0].refresh_token_encrypted;
+    const refreshToken = decrypt(refreshTokenEncrypted);
+    oauth2Client.setCredentials({ refresh_token: refreshToken });
+    console.log('Google credentials loaded successfully.');
+  } catch (error) {
+    console.error('Error loading Google credentials:', error);
+  }
+};
+
+
+app.listen(port, async () => {
+  await loadGoogleCredentials();
   console.log(`Server launched on http://localhost:${port}`);
 });
