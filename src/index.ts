@@ -28,7 +28,8 @@ const searchconsole = google.searchconsole({
 })
 
 const scopes = [
-  'https://www.googleapis.com/auth/webmasters.readonly'
+  'https://www.googleapis.com/auth/webmasters.readonly',
+  'https://www.googleapis.com/auth/userinfo.email'
 ];
 
 const readMockData = async (): Promise<SearchAnalyticsResponse> => {
@@ -82,6 +83,7 @@ app.get('/opportunities', async (req, res) => {
 app.get('/auth/google', (req, res) => {
   const url = oauth2Client.generateAuthUrl({
     // 'offline' -> (gets refresh_token)
+    prompt: 'consent',
     access_type: 'offline',
 
     scope: scopes
@@ -98,7 +100,25 @@ app.get('/auth/google/callback', async (req, res) => {
 
   try {
     const { tokens } = await oauth2Client.getToken(code);
+
+    if (!tokens.refresh_token) {
+      return res.status(400).json({ error: 'No refresh token received' });
+    }
+
     oauth2Client.setCredentials(tokens);
+    const userInfo = await google.oauth2({ version: 'v2', auth: oauth2Client }).userinfo.get();
+    const googleEmail = userInfo.data.email;
+
+    if (!googleEmail) {
+      return res.status(400).json({ error: 'No Google email received' });
+    }
+
+    await pool.query('INSERT INTO google_connections (account_id, google_email, scopes, refresh_token_encrypted) VALUES ($1, $2, $3, $4) ON CONFLICT (account_id, google_email) DO UPDATE SET scopes = EXCLUDED.scopes, refresh_token_encrypted = EXCLUDED.refresh_token_encrypted', [
+      1,
+      googleEmail,
+      scopes.join(' '),
+      encrypt(tokens.refresh_token)
+    ])
 
     const sitesList = await searchconsole.sites.list();
     const siteUrl = sitesList.data.siteEntry?.[0]?.siteUrl;
