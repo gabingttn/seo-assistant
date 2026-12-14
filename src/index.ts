@@ -64,7 +64,46 @@ const fetchSearchConsoleData = async () => {
           dimensions: ['query', 'page', 'date']
         }
       });
-      console.log(searchAnalytics.data.rows?.slice(0, 5));
+      const rows = searchAnalytics.data.rows
+      if(!rows){
+        console.log('No data found in the requested query');
+        return;
+      }
+      console.log(rows.length + " lignes importées");
+      for (const row of rows) {
+        if (!row.keys) {
+          continue;
+        }
+        const [query, page, date] = row.keys;
+        if (!query || !page || !date) {
+          continue;
+        }
+        const pageResult = await pool.query(
+          `INSERT INTO pages (website_id, url)
+          VALUES ($1, $2)
+          ON CONFLICT (website_id, url)
+          DO UPDATE SET url = EXCLUDED.url
+          RETURNING id`,
+          [1, page]
+        );
+        const pageId = pageResult.rows[0].id;
+        const queryResult = await pool.query(
+          `INSERT INTO search_queries (website_id, query)
+          VALUES ($1, $2)
+          ON CONFLICT (website_id, query)
+          DO UPDATE SET query = EXCLUDED.query
+          RETURNING id`,
+          [1, query]
+        );
+        const queryId = queryResult.rows[0].id;
+        await pool.query(
+          `INSERT INTO gsc_daily_metrics (page_id, query_id, date, clicks, impressions, position)
+          VALUES ($1, $2, $3, $4, $5, $6)
+          ON CONFLICT (page_id, query_id, date)
+          DO UPDATE SET clicks = EXCLUDED.clicks, impressions = EXCLUDED.impressions, position = EXCLUDED.position`,
+          [pageId, queryId, date, row.clicks, row.impressions, row.position]
+        );
+      }
   } catch (error){
     console.error('Error loading GSC data:', error);
   }
