@@ -49,6 +49,27 @@ const loadGoogleCredentials = async () => {
   }
 };
 
+const fetchSearchConsoleData = async () => {
+    const siteUrl = process.env.GSC_SITE_URL;
+    if(!siteUrl){
+      console.log('No GSC website url found');
+      return;
+    }
+    try {
+      const searchAnalytics = await searchconsole.searchanalytics.query({
+        siteUrl: siteUrl,
+        requestBody: {
+          startDate: '2026-11-30',
+          endDate: '2026-12-06',
+          dimensions: ['query', 'page', 'date']
+        }
+      });
+      console.log(searchAnalytics.data.rows?.slice(0, 5));
+  } catch (error){
+    console.error('Error loading GSC data:', error);
+  }
+}
+
 // ---------- Mock (temporaire, remplacé par la base bientôt) ----------
 const readMockData = async (): Promise<SearchAnalyticsResponse> => {
   const fileContent = await fs.readFile('./mock/searchAnalytics.json', 'utf8');
@@ -143,5 +164,6 @@ app.get('/auth/google/callback', async (req, res) => {
 // ---------- Démarrage ----------
 app.listen(port, async () => {
   await loadGoogleCredentials();
+  await fetchSearchConsoleData();
   console.log(`Server launched on http://localhost:${port}`);
 });
