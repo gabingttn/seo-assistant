@@ -3,6 +3,8 @@ import { google } from 'googleapis';
 import fs from 'fs/promises';
 import { pool } from './db.js';
 import { encrypt, decrypt } from './crypto.js';
+import { getOpportunities } from './tools/seoTools.js';
+import { askAssistant } from './assistant.js';
 
 // ---------- Types ----------
 type SearchAnalyticsRow = {
@@ -61,8 +63,8 @@ const fetchSearchConsoleData = async () => {
       const searchAnalytics = await searchconsole.searchanalytics.query({
         siteUrl: siteUrl,
         requestBody: {
-          startDate: '2026-11-30',
-          endDate: '2026-12-06',
+          startDate: '2026-09-10',
+          endDate: '2026-12-10',
           dimensions: ['query', 'page', 'date']
         }
       });
@@ -115,7 +117,7 @@ const fetchAnalyticsData = async () =>  {
   const siteProperty = process.env.GA4_PROPERTY_ID;
   const siteUrl = process.env.GSC_SITE_URL
   if(!siteProperty || !siteUrl){
-      console.log('No GA4 property found');
+      console.log('No GA4 property or website Url found');
       return;
   }
   try{
@@ -267,4 +269,5 @@ app.listen(port, async () => {
   await fetchSearchConsoleData();
   await fetchAnalyticsData();
   console.log(`Server launched on http://localhost:${port}`);
+  console.log(await askAssistant('Dis bonjour en une phrase'));
 });
