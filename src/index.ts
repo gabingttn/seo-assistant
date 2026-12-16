@@ -21,6 +21,7 @@ type SearchAnalyticsResponse = {
 const scopes = [
   'https://www.googleapis.com/auth/webmasters.readonly',
   'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/analytics.readonly'
 ];
 
 const oauth2Client = new google.auth.OAuth2(
@@ -30,6 +31,7 @@ const oauth2Client = new google.auth.OAuth2(
 );
 
 const searchconsole = google.searchconsole({ version: 'v1', auth: oauth2Client });
+const analyticsdata = google.analyticsdata({ version: 'v1beta', auth: oauth2Client })
 
 const loadGoogleCredentials = async () => {
   try {
@@ -69,7 +71,7 @@ const fetchSearchConsoleData = async () => {
         console.log('No data found in the requested query');
         return;
       }
-      console.log(rows.length + " lignes importées");
+      console.log(rows.length + " rows GSC found");
       for (const row of rows) {
         if (!row.keys) {
           continue;
@@ -109,7 +111,66 @@ const fetchSearchConsoleData = async () => {
   }
 }
 
-// ---------- Mock (temporaire, remplacé par la base bientôt) ----------
+const fetchAnalyticsData = async () =>  {
+  const siteProperty = process.env.GA4_PROPERTY_ID;
+  const siteUrl = process.env.GSC_SITE_URL
+  if(!siteProperty || !siteUrl){
+      console.log('No GA4 property found');
+      return;
+  }
+  try{
+    const analyticsData = await analyticsdata.properties.runReport({
+      property: `properties/${siteProperty}`,
+      requestBody: {
+        dateRanges: [{
+          startDate: '2026-11-30',
+          endDate: '2026-12-06'
+        }],
+        dimensions: [{ name: 'date' }, { name: 'pagePath' }],
+        metrics: [{ name: 'sessions' }, { name: 'screenPageViews' }, { name: 'activeUsers' }]
+      }
+    });
+    const rows = analyticsData.data.rows
+    if(!rows){
+      console.log('No data found in the requested query');
+      return;
+    }
+    console.log(rows.length + " rows GA4 found");
+
+    for ( const row of rows ){
+      if(!row.dimensionValues || !row.metricValues){
+        continue
+      }
+      const [date, pagePath] = row.dimensionValues;
+      const  [sessions, screenPageViews, activeUsers] = row.metricValues;
+      if(!date?.value || !pagePath?.value || !sessions?.value || !screenPageViews?.value || !activeUsers?.value ){
+        continue
+      }
+      const pageUrl = new URL( pagePath.value , siteUrl).href;
+      const pageResult = await pool.query(
+          `INSERT INTO pages (website_id, url)
+          VALUES ($1, $2)
+          ON CONFLICT (website_id, url)
+          DO UPDATE SET url = EXCLUDED.url
+          RETURNING id`,
+          [1, pageUrl]
+      );
+      const pageId = pageResult.rows[0].id;
+      await pool.query (
+        `INSERT INTO ga4_daily_metrics (page_id, date, sessions, page_views, active_users)
+        VALUES ($1, $2, $3, $4, $5)
+        ON CONFLICT (page_id, date)
+        DO UPDATE SET sessions = EXCLUDED.sessions, page_views = EXCLUDED.page_views, active_users = EXCLUDED.active_users`,
+        [pageId, date.value, Number(sessions.value), Number(screenPageViews.value), Number(activeUsers.value)]
+      )
+    }
+  }
+  catch (error){
+    console.error('Error loading GA4 data:', error);
+  }
+}
+// ------
+// ---- Mock (temporaire, remplacé par la base bientôt) ----------
 const readMockData = async (): Promise<SearchAnalyticsResponse> => {
   const fileContent = await fs.readFile('./mock/searchAnalytics.json', 'utf8');
   return JSON.parse(fileContent);
@@ -204,5 +265,6 @@ app.get('/auth/google/callback', async (req, res) => {
 app.listen(port, async () => {
   await loadGoogleCredentials();
   await fetchSearchConsoleData();
+  await fetchAnalyticsData();
   console.log(`Server launched on http://localhost:${port}`);
 });
