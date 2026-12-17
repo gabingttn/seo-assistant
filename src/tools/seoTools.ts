@@ -1,7 +1,7 @@
 import { pool } from '../db.js';
-import { Type } from '@google/genai'
+import Anthropic from '@anthropic-ai/sdk';
 
-type OpportunitiesParam = {
+export type OpportunitiesParam = {
     minPosition? : number;
     maxPosition? : number;
     minImpressions? : number;
@@ -10,38 +10,38 @@ type OpportunitiesParam = {
     endDate : string;
 };
 
-export const getOpportunitiesDeclaration = {
+export const getOpportunitiesDeclaration: Anthropic.Tool = {
   name: 'getOpportunities',
   description:
     'Finds SEO "quick wins": search queries where a page of the site gets many impressions in Google ' +
     'but ranks in the middle of the results (often page 2), so a small improvement could bring a lot more clicks. ' +
     'Use it when the user asks what to work on, how to gain traffic, or which keywords have potential. ' +
     'Returns a list sorted by impressions (highest first).',
-  parameters: {
-    type: Type.OBJECT,
+  input_schema: {
+    type: 'object',
     properties: {
       minPosition: {
-        type: Type.NUMBER,
+        type: 'number',
         description: 'Best average Google position to include (1 = top of Google). Default: 5.',
       },
       maxPosition: {
-        type: Type.NUMBER,
+        type: 'number',
         description: 'Worst average Google position to include. Default: 20 (end of page 2).',
       },
       minImpressions: {
-        type: Type.INTEGER,
+        type: 'integer',
         description: 'Minimum total impressions over the period, to ignore insignificant queries. Default: 2.',
       },
       resultsNb: {
-        type: Type.INTEGER,
+        type: 'integer',
         description: 'Maximum number of opportunities to return. Default: 10.',
       },
       startDate: {
-        type: Type.STRING,
+        type: 'string',
         description: 'Start of the period, format YYYY-MM-DD.',
       },
       endDate: {
-        type: Type.STRING,
+        type: 'string',
         description: 'End of the period, format YYYY-MM-DD. Search Console data has a 2-3 day delay.',
       },
     },
