@@ -224,11 +224,15 @@ app.get('/auth/google/callback', async (req, res) => {
 // Front 
 app.post('/ask', async (req, res) => {
   try {
-    const question = req.body.question
-    if (typeof question !== 'string' || question.trim() === "") {
-      return res.status(400).json({ error: 'A prompt is required' });
+    const messages = req.body.messages
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return res.status(400).json({ error: 'Messages must be a non-empty array' });
     }
-    res.json({ answer: await askAssistant(question) });
+    const lastMessage = messages.at(-1);
+    if( typeof lastMessage?.content !== 'string' || lastMessage.content.trim() === ""){
+      return res.status(400).json({ error: "The question musn't be empty" });
+    }
+    res.json({ answer: await askAssistant(messages) });
   } catch (error) {
     console.error('POST /ask failed:', error);
     res.status(500).json({ error: 'Question failed' });

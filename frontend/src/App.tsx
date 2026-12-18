@@ -3,35 +3,45 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import './App.css'
 
+type Message = {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 function App() {
-  // États (inchangés) : la question tapée, la réponse reçue, le chargement
   const [question, setQuestion] = useState('')
-  const [answer, setAnswer] = useState('')
+  const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false)
 
   // Envoie la question au back et stocke la réponse (logique inchangée)
   const handleAsk = async () => {
     setIsLoading(true)
+    const newMessages: Message[] = [...messages, { role: 'user', content: question }]
+    setMessages(newMessages);
+    setQuestion('');
     try {
       const response = await fetch('/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ messages: newMessages }),
       })
-      const data = await response.json()
-      setAnswer(data.answer)
+
+      if (!response.ok) {
+        throw new Error(`Answer status : ${response.status}`);
+      }
+
+      const data = await response.json();
+      setMessages([...newMessages, { role: 'assistant', content: data.answer }]);
     } catch (error) {
       console.error(error)
-      setAnswer("Une erreur s'est produite.")
+      setMessages([...newMessages, { role: 'assistant', content: 'Oops, something went wrong! Try again' }])
     } finally {
       setIsLoading(false)
     }
   }
 
   return (
-    // En JSX on écrit "className" (et pas "class") pour lier le CSS
     <>
-      {/* Bandeau bleu nuit en haut de page */}
       <header className="header">
         <h1>
           AdsUp Assistant<span>.</span>
@@ -40,10 +50,8 @@ function App() {
       </header>
 
       <main className="main">
-        {/* Carte blanche qui contient le formulaire et la réponse */}
         <div className="card">
           <div className="ask-form">
-            {/* Champ contrôlé : sa valeur vient du state "question" */}
             <input
               className="ask-input"
               type="text"
@@ -51,20 +59,19 @@ function App() {
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Votre question…"
             />
-            <button className="ask-button" onClick={handleAsk} disabled={isLoading}>
+            <button className="ask-button" onClick={handleAsk} disabled={isLoading || question.trim() === ""}>
               Ask
             </button>
           </div>
 
-          {/* Affichage conditionnel : && n'affiche le bloc que si la condition est vraie */}
           {isLoading && <p className="loading">Chargement...</p>}
-
-          {/* La div .answer porte le style des tableaux, listes et liens du Markdown */}
-          {answer && (
-            <div className="answer">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{answer}</ReactMarkdown>
-            </div>
-          )}
+          <div className='thread'>
+            {messages.map((message, index) => (
+              <div className={`message ${message.role} answer`} key={index}>
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+              </div>
+            ))}
+          </div>
         </div>
       </main>
     </>

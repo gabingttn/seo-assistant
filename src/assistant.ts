@@ -5,11 +5,9 @@ const MODEL = 'claude-haiku-5-5';
 const client = new Anthropic();
 const MAX_TURNS = 5;
 
-export const askAssistant = async (question: string) => {
+export const askAssistant = async (messages: Anthropic.MessageParam[]) => {
 
-  const messageHistory: Anthropic.MessageParam[] = [
-    { role: 'user', content: question }
-  ];
+  const messageHistory = [...messages];
 
   let count = 0;
 

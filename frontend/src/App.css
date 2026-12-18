@@ -112,11 +112,6 @@
 }
 
 /* ---------- Réponse (Markdown rendu par ReactMarkdown) ---------- */
-.answer {
-  margin-top: 24px;
-  padding-top: 24px;
-  border-top: 1px solid var(--color-sand);
-}
 
 /* Les sélecteurs ".answer xxx" ne touchent QUE le Markdown de la réponse */
 .answer > :first-child {
@@ -209,3 +204,36 @@
   color: var(--color-muted);
   background: var(--color-bg);
 }
+
+/* ----- Fil de conversation ----- */
+.thread {
+  display: flex;
+  flex-direction: column; /* un message sous l'autre */
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+/* Base commune à tous les messages */
+.message {
+  max-width: 85%;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+}
+
+/* Tes questions : à droite, fond sombre */
+.message.user {
+  align-self: flex-end;
+  background: var(--color-ink);
+  color: #fff;
+}
+
+/* Réponses de Claude : à gauche, fond beige, liseré bleu */
+.message.assistant {
+  align-self: flex-start;
+  background: var(--color-bg);
+  border-left: 3px solid var(--color-blue);
+}
+
+/* Supprime la marge en trop du Markdown en haut et en bas de la bulle */
+.message > :first-child { margin-top: 0; }
+.message > :last-child { margin-bottom: 0; }
