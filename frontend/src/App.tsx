@@ -4,9 +4,11 @@ import { useState } from 'react'
 function App() {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleAsk = async () => {
     try {
+      setIsLoading(true);
       const response = await fetch('/ask', {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -25,13 +27,17 @@ function App() {
       setAnswer('Oops, something went wrong!!')
       console.error(error);
     }
+    finally{
+      setIsLoading(false);
+    }
   }
 
   return (
     <>
       <h1>Assistant SEO</h1>
       <input value={question} onChange={(e) => setQuestion(e.target.value)}></input>
-      <button onClick={handleAsk}>Ask</button>
+      <button onClick={handleAsk} disabled={isLoading}>Ask</button>
+      <p>{isLoading && 'Chargement...'}</p>
       <p>{answer}</p>
     </>
   )
