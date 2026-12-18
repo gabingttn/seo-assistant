@@ -1,22 +1,8 @@
 import express from 'express';
 import { google } from 'googleapis';
-import fs from 'fs/promises';
 import { pool } from './db.js';
 import { encrypt, decrypt } from './crypto.js';
 import { askAssistant } from './assistant.js';
-
-// ---------- Types ----------
-type SearchAnalyticsRow = {
-  keys: string[];
-  clicks: number;
-  impressions: number;
-  ctr: number;
-  position: number;
-};
-
-type SearchAnalyticsResponse = {
-  rows: SearchAnalyticsRow[];
-};
 
 // ---------- Google ----------
 const scopes = [
@@ -170,15 +156,10 @@ const fetchAnalyticsData = async () =>  {
     console.error('Error loading GA4 data:', error);
   }
 }
-// ------
-// ---- Mock (temporaire, remplacé par la base bientôt) ----------
-const readMockData = async (): Promise<SearchAnalyticsResponse> => {
-  const fileContent = await fs.readFile('./mock/searchAnalytics.json', 'utf8');
-  return JSON.parse(fileContent);
-};
 
 // ---------- App ----------
 const app = express();
+app.use(express.json());
 const port = 3000;
 
 // Santé
@@ -193,28 +174,6 @@ app.get('/db-health', async (req, res) => {
   } catch (error) {
     console.error('Database health check failed:', error);
     res.status(500).json({ error: 'Database health check failed' });
-  }
-});
-
-// Données
-app.get('/search-analytics', async (req, res) => {
-  try {
-    const data = await readMockData();
-    res.json(data);
-  } catch (error) {
-    console.error('Error reading mock data:', error);
-    res.status(500).json({ error: 'Failed to read mock data' });
-  }
-});
-
-app.get('/opportunities', async (req, res) => {
-  try {
-    const data = await readMockData();
-    const filteredData = data.rows.filter((row) => row.position > 10 && row.impressions > 1000);
-    res.json(filteredData);
-  } catch (error) {
-    console.error('Error reading mock data:', error);
-    res.status(500).json({ error: 'Failed to read mock data' });
   }
 });
 
@@ -262,11 +221,19 @@ app.get('/auth/google/callback', async (req, res) => {
   }
 });
 
+// Front 
+app.post('/ask', async (req, res) => {
+  const question = req.body.question
+  if (typeof question !== 'string' || question.trim() === ""){
+    return res.status(400).json({ error: 'A prompt is required' });
+  }
+  res.json({ answer : await askAssistant(question)});
+} )
+
 // ---------- Démarrage ----------
 app.listen(port, async () => {
   await loadGoogleCredentials();
   await fetchSearchConsoleData();
   await fetchAnalyticsData();
   console.log(`Server launched on http://localhost:${port}`);
-  console.log(await askAssistant('Quelles sont mes meilleures opportunités SEO en novembre 2026, et combien de trafic reçoivent ces pages ?'));
 });
