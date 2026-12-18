@@ -1,111 +1,74 @@
+/* =========================================================
+   index.css : styles GLOBAUX (toute la page)
+   Toutes les couleurs sont des variables : pour changer la
+   DA, il suffit de modifier les valeurs dans :root.
+   ========================================================= */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  /* Palette reprise du CSS d'ads-up.fr (on s'inspire, on ne copie pas le logo) */
+  --color-ink: #01030f;          /* quasi-noir bleuté : bandeau, texte */
+  --color-blue: #5281a6;         /* bleu "Ad's up" : liens, puces */
+  --color-blue-dark: #2b556b;    /* bleu foncé : en-têtes de tableau */
+  --color-blue-light: #afc5d6;   /* bleu clair : détails sur fond sombre */
+  --color-red: #ed183f;          /* rouge des boutons d'action (début du dégradé) */
+  --color-red-2: #f24538;        /* rouge orangé (fin du dégradé) */
+  --color-bg: #f7f6f5;           /* fond de page, blanc cassé chaud */
+  --color-sand: #ece7e3;         /* beige : séparateurs, lignes alternées */
+  --color-taupe: #d1ccc6;        /* taupe : bordures */
+  --color-surface: #ffffff;      /* cartes */
+  --color-text: #01030f;         /* texte courant */
+  --color-muted: #6b6e74;        /* texte secondaire */
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --font-body: 'Outfit', system-ui, sans-serif;     /* remplace Volte */
+  --font-slab: 'Roboto Slab', Georgia, serif;       /* remplace Artegra Slab */
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  --radius: 4px;  /* le site a des angles presque droits */
+  --shadow: 0 10px 30px rgba(1, 3, 15, 0.08);
+
+  font-family: var(--font-body);
+  line-height: 1.5;
+  font-weight: 300; /* le site utilise beaucoup la graisse légère */
+  color: var(--color-text);
+  background-color: var(--color-bg);
+
+  /* Rendu des polices plus net */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+/* "box-sizing: border-box" : le padding est compté DANS la largeur,
+   ce qui évite beaucoup de surprises de mise en page */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
+/* On remplace le centrage de la démo Vite : #root prend toute la largeur */
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-body);
+  font-weight: 600;
+  color: var(--color-ink);
+  line-height: 1.25;
+}
+
+a {
+  color: var(--color-blue);
   font-weight: 500;
-  color: var(--text-h);
+  text-decoration: none;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+a:hover {
+  text-decoration: underline;
 }
