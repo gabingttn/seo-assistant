@@ -51,6 +51,14 @@ function App() {
 
       <main className="main">
         <div className="card">
+          <div className='thread'>
+            {messages.map((message, index) => (
+              <div className={`message ${message.role} answer`} key={index}>
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+              </div>
+            ))}
+          </div>
+          {isLoading && <p className="loading">Chargement...</p>}
           <div className="ask-form">
             <input
               className="ask-input"
@@ -64,14 +72,8 @@ function App() {
             </button>
           </div>
 
-          {isLoading && <p className="loading">Chargement...</p>}
-          <div className='thread'>
-            {messages.map((message, index) => (
-              <div className={`message ${message.role} answer`} key={index}>
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
-              </div>
-            ))}
-          </div>
+
+
         </div>
       </main>
     </>
