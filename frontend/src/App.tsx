@@ -1,5 +1,7 @@
-import './App.css'
-import { useState } from 'react'
+import './App.css';
+import { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 function App() {
   const [question, setQuestion] = useState('');
@@ -38,7 +40,7 @@ function App() {
       <input value={question} onChange={(e) => setQuestion(e.target.value)}></input>
       <button onClick={handleAsk} disabled={isLoading}>Ask</button>
       <p>{isLoading && 'Chargement...'}</p>
-      <p>{answer}</p>
+      <ReactMarkdown remarkPlugins={[remarkGfm]}>{answer}</ReactMarkdown>
     </>
   )
 }
