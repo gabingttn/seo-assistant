@@ -28,25 +28,32 @@ export const askAssistant = async (question: string) => {
         return answerBlock?.text;
       }
 
-      const toolRequest = message.content.find((block) => block.type === 'tool_use');
-      if (!toolRequest) {
+      const toolRequests = message.content.filter((block) => block.type === 'tool_use');
+      if (toolRequests.length===0) {
         console.log("Claude didn't ask for any tool")
         return;
       }
-      const toolResult = await runTool(toolRequest.name, toolRequest.input);
+
+      const toolResults : Anthropic.ToolResultBlockParam[] = [];
+
+      for(const toolRequest of toolRequests){
+        const toolResult = await runTool(toolRequest.name, toolRequest.input);
+        toolResults.push({ type: 'tool_result', tool_use_id: toolRequest.id, content: JSON.stringify(toolResult)})
+      }
+
       messageHistory.push(
-        { role: 'assistant', content: message.content },
-        {
-          role: 'user',
-          content: [{ type: 'tool_result', tool_use_id: toolRequest.id, content: JSON.stringify(toolResult) }],
-        },
-      )
+          { role: 'assistant', content: message.content },
+          {
+            role: 'user',
+            content: toolResults,
+          },
+        )
 
       count++;
     }
 
     throw new Error(`Claude wasn't able to answer the request in ${MAX_TURNS} turns`)
   } catch (error) {
-    console.error('Anthropic request failed:', error);
+    console.error('askAssistant failed:', error);
   }
 };

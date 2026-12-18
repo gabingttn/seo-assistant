@@ -268,5 +268,5 @@ app.listen(port, async () => {
   await fetchSearchConsoleData();
   await fetchAnalyticsData();
   console.log(`Server launched on http://localhost:${port}`);
-  console.log(await askAssistant('Quelles sont mes meilleures opportunités SEO en novembre 2026 ?'));
+  console.log(await askAssistant('Quelles sont mes meilleures opportunités SEO en novembre 2026, et combien de trafic reçoivent ces pages ?'));
 });
