@@ -39,73 +39,73 @@ const loadGoogleCredentials = async () => {
 };
 
 const fetchSearchConsoleData = async () => {
-    const siteUrl = process.env.GSC_SITE_URL;
-    if(!siteUrl){
-      console.log('No GSC website url found');
+  const siteUrl = process.env.GSC_SITE_URL;
+  if (!siteUrl) {
+    console.log('No GSC website url found');
+    return;
+  }
+  try {
+    const searchAnalytics = await searchconsole.searchanalytics.query({
+      siteUrl: siteUrl,
+      requestBody: {
+        startDate: '2026-09-10',
+        endDate: '2026-12-10',
+        dimensions: ['query', 'page', 'date']
+      }
+    });
+    const rows = searchAnalytics.data.rows
+    if (!rows) {
+      console.log('No data found in the requested query');
       return;
     }
-    try {
-      const searchAnalytics = await searchconsole.searchanalytics.query({
-        siteUrl: siteUrl,
-        requestBody: {
-          startDate: '2026-09-10',
-          endDate: '2026-12-10',
-          dimensions: ['query', 'page', 'date']
-        }
-      });
-      const rows = searchAnalytics.data.rows
-      if(!rows){
-        console.log('No data found in the requested query');
-        return;
+    console.log(rows.length + " rows GSC found");
+    for (const row of rows) {
+      if (!row.keys) {
+        continue;
       }
-      console.log(rows.length + " rows GSC found");
-      for (const row of rows) {
-        if (!row.keys) {
-          continue;
-        }
-        const [query, page, date] = row.keys;
-        if (!query || !page || !date) {
-          continue;
-        }
-        const pageResult = await pool.query(
-          `INSERT INTO pages (website_id, url)
+      const [query, page, date] = row.keys;
+      if (!query || !page || !date) {
+        continue;
+      }
+      const pageResult = await pool.query(
+        `INSERT INTO pages (website_id, url)
           VALUES ($1, $2)
           ON CONFLICT (website_id, url)
           DO UPDATE SET url = EXCLUDED.url
           RETURNING id`,
-          [1, page]
-        );
-        const pageId = pageResult.rows[0].id;
-        const queryResult = await pool.query(
-          `INSERT INTO search_queries (website_id, query)
+        [1, page]
+      );
+      const pageId = pageResult.rows[0].id;
+      const queryResult = await pool.query(
+        `INSERT INTO search_queries (website_id, query)
           VALUES ($1, $2)
           ON CONFLICT (website_id, query)
           DO UPDATE SET query = EXCLUDED.query
           RETURNING id`,
-          [1, query]
-        );
-        const queryId = queryResult.rows[0].id;
-        await pool.query(
-          `INSERT INTO gsc_daily_metrics (page_id, query_id, date, clicks, impressions, position)
+        [1, query]
+      );
+      const queryId = queryResult.rows[0].id;
+      await pool.query(
+        `INSERT INTO gsc_daily_metrics (page_id, query_id, date, clicks, impressions, position)
           VALUES ($1, $2, $3, $4, $5, $6)
           ON CONFLICT (page_id, query_id, date)
           DO UPDATE SET clicks = EXCLUDED.clicks, impressions = EXCLUDED.impressions, position = EXCLUDED.position`,
-          [pageId, queryId, date, row.clicks, row.impressions, row.position]
-        );
-      }
-  } catch (error){
+        [pageId, queryId, date, row.clicks, row.impressions, row.position]
+      );
+    }
+  } catch (error) {
     console.error('Error loading GSC data:', error);
   }
 }
 
-const fetchAnalyticsData = async () =>  {
+const fetchAnalyticsData = async () => {
   const siteProperty = process.env.GA4_PROPERTY_ID;
   const siteUrl = process.env.GSC_SITE_URL
-  if(!siteProperty || !siteUrl){
-      console.log('No GA4 property or website Url found');
-      return;
+  if (!siteProperty || !siteUrl) {
+    console.log('No GA4 property or website Url found');
+    return;
   }
-  try{
+  try {
     const analyticsData = await analyticsdata.properties.runReport({
       property: `properties/${siteProperty}`,
       requestBody: {
@@ -118,32 +118,32 @@ const fetchAnalyticsData = async () =>  {
       }
     });
     const rows = analyticsData.data.rows
-    if(!rows){
+    if (!rows) {
       console.log('No data found in the requested query');
       return;
     }
     console.log(rows.length + " rows GA4 found");
 
-    for ( const row of rows ){
-      if(!row.dimensionValues || !row.metricValues){
+    for (const row of rows) {
+      if (!row.dimensionValues || !row.metricValues) {
         continue
       }
       const [date, pagePath] = row.dimensionValues;
-      const  [sessions, screenPageViews, activeUsers] = row.metricValues;
-      if(!date?.value || !pagePath?.value || !sessions?.value || !screenPageViews?.value || !activeUsers?.value ){
+      const [sessions, screenPageViews, activeUsers] = row.metricValues;
+      if (!date?.value || !pagePath?.value || !sessions?.value || !screenPageViews?.value || !activeUsers?.value) {
         continue
       }
-      const pageUrl = new URL( pagePath.value , siteUrl).href;
+      const pageUrl = new URL(pagePath.value, siteUrl).href;
       const pageResult = await pool.query(
-          `INSERT INTO pages (website_id, url)
+        `INSERT INTO pages (website_id, url)
           VALUES ($1, $2)
           ON CONFLICT (website_id, url)
           DO UPDATE SET url = EXCLUDED.url
           RETURNING id`,
-          [1, pageUrl]
+        [1, pageUrl]
       );
       const pageId = pageResult.rows[0].id;
-      await pool.query (
+      await pool.query(
         `INSERT INTO ga4_daily_metrics (page_id, date, sessions, page_views, active_users)
         VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT (page_id, date)
@@ -152,7 +152,7 @@ const fetchAnalyticsData = async () =>  {
       )
     }
   }
-  catch (error){
+  catch (error) {
     console.error('Error loading GA4 data:', error);
   }
 }
@@ -223,12 +223,17 @@ app.get('/auth/google/callback', async (req, res) => {
 
 // Front 
 app.post('/ask', async (req, res) => {
-  const question = req.body.question
-  if (typeof question !== 'string' || question.trim() === ""){
-    return res.status(400).json({ error: 'A prompt is required' });
+  try {
+    const question = req.body.question
+    if (typeof question !== 'string' || question.trim() === "") {
+      return res.status(400).json({ error: 'A prompt is required' });
+    }
+    res.json({ answer: await askAssistant(question) });
+  } catch (error) {
+    console.error('POST /ask failed:', error);
+    res.status(500).json({ error: 'Question failed' });
   }
-  res.json({ answer : await askAssistant(question)});
-} )
+})
 
 // ---------- Démarrage ----------
 app.listen(port, async () => {
