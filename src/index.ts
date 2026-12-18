@@ -3,7 +3,6 @@ import { google } from 'googleapis';
 import fs from 'fs/promises';
 import { pool } from './db.js';
 import { encrypt, decrypt } from './crypto.js';
-import { getOpportunities } from './tools/seoTools.js';
 import { askAssistant } from './assistant.js';
 
 // ---------- Types ----------
