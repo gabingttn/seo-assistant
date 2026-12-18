@@ -114,6 +114,12 @@
   font-style: italic;
 }
 
+/* ---------- Erreur ---------- */
+.error {
+  color: var(--color-red);
+  font-weight: 400;
+}
+
 /* ---------- Réponse (Markdown rendu par ReactMarkdown) ---------- */
 
 /* Les sélecteurs ".answer xxx" ne touchent QUE le Markdown de la réponse */

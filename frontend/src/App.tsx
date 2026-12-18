@@ -11,11 +11,13 @@ type Message = {
 function App() {
   const [question, setQuestion] = useState('')
   const [messages, setMessages] = useState<Message[]>([]);
-  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Envoie la question au back et stocke la réponse (logique inchangée)
   const handleAsk = async () => {
     setIsLoading(true)
+    setError(null);
     const newMessages: Message[] = [...messages, { role: 'user', content: question }]
     setMessages(newMessages);
     setQuestion('');
@@ -34,7 +36,9 @@ function App() {
       setMessages([...newMessages, { role: 'assistant', content: data.answer }]);
     } catch (error) {
       console.error(error)
-      setMessages([...newMessages, { role: 'assistant', content: 'Oops, something went wrong! Try again' }])
+      setMessages(messages)
+      setQuestion(question)
+      setError('Oops, something went wrong! Try again');
     } finally {
       setIsLoading(false)
     }
@@ -59,6 +63,7 @@ function App() {
             ))}
           </div>
           {isLoading && <p className="loading">Chargement...</p>}
+          {error && <p className="error">{error}</p>}
           <div className="ask-form">
             <input
               className="ask-input"
