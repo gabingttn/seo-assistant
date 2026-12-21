@@ -23,6 +23,19 @@ const oauth2Client = new google.auth.OAuth2(
 const searchconsole = google.searchconsole({ version: 'v1', auth: oauth2Client });
 const analyticsdata = google.analyticsdata({ version: 'v1beta', auth: oauth2Client })
 
+const getWebsiteIdByUrl = async (url: string) => {
+  const result = await pool.query<{ id: number }>(
+    `SELECT id::int FROM websites WHERE url = $1 AND account_id = $2`,
+    [url, ACCOUNT_ID]
+  )
+  const row = result.rows[0];
+  if (!row) {
+    console.log(`The following url could not be found : ${url}`);
+    return;
+  }
+  return row.id;
+}
+
 const loadGoogleCredentials = async () => {
   try {
     const result = await pool.query(
@@ -48,6 +61,8 @@ const fetchSearchConsoleData = async () => {
     return;
   }
   try {
+    const websiteId = await getWebsiteIdByUrl(siteUrl);
+    if (!websiteId) return;
     const searchAnalytics = await searchconsole.searchanalytics.query({
       siteUrl: siteUrl,
       requestBody: {
@@ -76,7 +91,7 @@ const fetchSearchConsoleData = async () => {
           ON CONFLICT (website_id, url)
           DO UPDATE SET url = EXCLUDED.url
           RETURNING id`,
-        [1, page]
+        [websiteId, page]
       );
       const pageId = pageResult.rows[0].id;
       const queryResult = await pool.query(
@@ -85,7 +100,7 @@ const fetchSearchConsoleData = async () => {
           ON CONFLICT (website_id, query)
           DO UPDATE SET query = EXCLUDED.query
           RETURNING id`,
-        [1, query]
+        [websiteId, query]
       );
       const queryId = queryResult.rows[0].id;
       await pool.query(
@@ -109,6 +124,8 @@ const fetchAnalyticsData = async () => {
     return;
   }
   try {
+    const websiteId = await getWebsiteIdByUrl(siteUrl);
+    if (!websiteId) return;
     const analyticsData = await analyticsdata.properties.runReport({
       property: `properties/${siteProperty}`,
       requestBody: {
@@ -143,7 +160,7 @@ const fetchAnalyticsData = async () => {
           ON CONFLICT (website_id, url)
           DO UPDATE SET url = EXCLUDED.url
           RETURNING id`,
-        [1, pageUrl]
+        [websiteId, pageUrl]
       );
       const pageId = pageResult.rows[0].id;
       await pool.query(
@@ -242,10 +259,6 @@ app.post('/ask', async (req, res) => {
   try {
     const messages = req.body.messages;
     const websiteId = req.body.websiteId;
-    const website = await pool.query(
-      'SELECT id FROM websites WHERE id = $1 AND account_id = $2',
-      [websiteId, ACCOUNT_ID]
-    );
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: 'Messages must be a non-empty array' });
@@ -257,11 +270,14 @@ app.post('/ask', async (req, res) => {
     if (!Number.isInteger(websiteId)) {
       return res.status(400).json({ error: 'Website ID must be an Integer' })
     }
+    const website = await pool.query(
+      'SELECT id FROM websites WHERE id = $1 AND account_id = $2',
+      [websiteId, ACCOUNT_ID]
+    );
     if (website.rows.length === 0) {
       return res.status(404).json({ error: 'Website not found' });
     }
     res.json({ answer: await askAssistant(messages, websiteId) });
-    res.json({ answer: await askAssistant(messages) });
   } catch (error) {
     console.error('POST /ask failed:', error);
     res.status(500).json({ error: 'Question failed' });
