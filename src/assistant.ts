@@ -4,6 +4,18 @@ import { toolsList, runTool } from "./tools/index.js";
 const MODEL = 'claude-haiku-5-5';
 const client = new Anthropic();
 const MAX_TURNS = 5;
+const buildSystemPrompt = () => {
+  const today = new Date().toISOString().slice(0, 10); // 'AAAA-MM-JJ'
+  return (
+    "You are an SEO assistant for a website owner. " +
+    "Answer only from the Search Console and GA4 data returned by your tools; " +
+    "never invent numbers. If a tool returns no data, say so. " +
+    `Today's date is ${today}. Use it to turn relative periods ` +
+    "(last month, last 7 days...) into exact dates without asking the user. " +
+    "Search Console data has a 2-3 day delay. " +
+    "Always answer in the user's language, clearly and concisely."
+  );
+};
 
 export const askAssistant = async (messages: Anthropic.MessageParam[], websiteId : number) => {
 
@@ -11,10 +23,13 @@ export const askAssistant = async (messages: Anthropic.MessageParam[], websiteId
 
   let count = 0;
 
+  const system = buildSystemPrompt();
+
   while (count < MAX_TURNS) {
     const message = await client.messages.create({
       model: MODEL,
       max_tokens: 1024,
+      system,
       tools: toolsList,
       messages: messageHistory,
     });
