@@ -93,7 +93,7 @@ app.post('/ask', async (req, res) => {
     }
     const lastMessage = messages.at(-1);
     if (typeof lastMessage?.content !== 'string' || lastMessage.content.trim() === "") {
-      return res.status(400).json({ error: "The question musn't be empty" });
+      return res.status(400).json({ error: "The question mustn't be empty" });
     }
     if (!Number.isInteger(websiteId)) {
       return res.status(400).json({ error: 'Website ID must be an Integer' });

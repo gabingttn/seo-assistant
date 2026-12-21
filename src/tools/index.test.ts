@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { runTool } from './index.js';
 import { getOpportunities, getPageMetrics } from './seoTools.js';
-vi.mock('./seoTools.js')
 
+vi.mock('./seoTools.js')
 
 describe('runTool', () => {
     it('rejects an unknown tool', async () => {
