@@ -7,7 +7,7 @@ import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
 afterEach(() => {
-  cleanup();
+    cleanup();
 });
 
 const fetchMock = vi.fn();
@@ -30,9 +30,7 @@ describe('App', () => {
         expect(await screen.findByRole('option', { name: 'Site A' })).toBeInTheDocument();
     });
     it('shows the assistant answer', async () => {
-        // fetch n°1 : /websites, au chargement
         fetchMock.mockResolvedValueOnce(fakeResponse({ websites }));
-        // fetch n°2 : /ask, au clic
         fetchMock.mockResolvedValueOnce(fakeResponse({ answer: 'Voici mes conseils' }));
 
         const user = userEvent.setup();
@@ -45,6 +43,21 @@ describe('App', () => {
         await user.click(screen.getByRole('button', { name: 'Ask' }));
 
         expect(await screen.findByText('Voici mes conseils')).toBeInTheDocument();
+    });
+    it('shows an error when the question fails', async () => {
+        fetchMock.mockResolvedValueOnce(fakeResponse({ websites }));
+        fetchMock.mockResolvedValueOnce(fakeResponse({ error: 'Question failed' }, false));
+
+        const user = userEvent.setup();
+        render(<App />);
+        await screen.findByRole('option', { name: 'Site A' });
+
+        const input = screen.getByPlaceholderText('Votre question…');
+        await user.type(input, 'Ma question');
+        await user.click(screen.getByRole('button', { name: 'Ask' }));
+
+        expect(await screen.findByText('Oops, something went wrong! Try again')).toBeInTheDocument();
+        expect(input).toHaveValue('Ma question');
     });
 });
 
