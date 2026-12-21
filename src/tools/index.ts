@@ -3,12 +3,12 @@ import { getOpportunities, getOpportunitiesDeclaration, getPageMetrics, getPageM
 
 export const toolsList: Anthropic.Tool[] = [getOpportunitiesDeclaration, getPageMetricsDeclaration];
 
-export const runTool = async(name : string , input : unknown) => {
+export const runTool = async(name : string , input : unknown, websiteId : number) => {
     switch (name){
         case 'getOpportunities' :
-            return await getOpportunities(input as OpportunitiesParam);
+            return await getOpportunities(websiteId, input as OpportunitiesParam);
         case 'getPageMetrics' : 
-            return await getPageMetrics(input as MetricsParam);
+            return await getPageMetrics(websiteId, input as MetricsParam);
         default : 
             throw new Error(`${name} as a tool doesn't exist`);
     }

@@ -5,7 +5,7 @@ const MODEL = 'claude-haiku-5-5';
 const client = new Anthropic();
 const MAX_TURNS = 5;
 
-export const askAssistant = async (messages: Anthropic.MessageParam[]) => {
+export const askAssistant = async (messages: Anthropic.MessageParam[], websiteId : number) => {
 
   const messageHistory = [...messages];
 
@@ -33,7 +33,7 @@ export const askAssistant = async (messages: Anthropic.MessageParam[]) => {
     const toolResults: Anthropic.ToolResultBlockParam[] = [];
 
     for (const toolRequest of toolRequests) {
-      const toolResult = await runTool(toolRequest.name, toolRequest.input);
+      const toolResult = await runTool(toolRequest.name, toolRequest.input, websiteId);
       toolResults.push({ type: 'tool_result', tool_use_id: toolRequest.id, content: JSON.stringify(toolResult) })
     }
 

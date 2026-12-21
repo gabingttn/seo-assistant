@@ -4,6 +4,9 @@ import { pool } from './db.js';
 import { encrypt, decrypt } from './crypto.js';
 import { askAssistant } from './assistant.js';
 
+
+const ACCOUNT_ID = 1;
+
 // ---------- Google ----------
 const scopes = [
   'https://www.googleapis.com/auth/webmasters.readonly',
@@ -24,7 +27,7 @@ const loadGoogleCredentials = async () => {
   try {
     const result = await pool.query(
       'SELECT refresh_token_encrypted FROM google_connections WHERE account_id = $1',
-      [1]
+      [ACCOUNT_ID]
     );
     if (result.rows.length === 0) {
       console.log('No Google credentials found in the database.');
@@ -211,7 +214,7 @@ app.get('/auth/google/callback', async (req, res) => {
        VALUES ($1, $2, $3, $4)
        ON CONFLICT (account_id, google_email)
        DO UPDATE SET scopes = EXCLUDED.scopes, refresh_token_encrypted = EXCLUDED.refresh_token_encrypted`,
-      [1, googleEmail, scopes.join(' '), encrypt(tokens.refresh_token)]
+      [ACCOUNT_ID, googleEmail, scopes.join(' '), encrypt(tokens.refresh_token)]
     );
 
     res.json({ status: 'ok' });
@@ -221,17 +224,43 @@ app.get('/auth/google/callback', async (req, res) => {
   }
 });
 
+// Website
+app.get('/websites', async (req, res) => {
+  try {
+    const result = await pool.query(`SELECT id::int, name, url FROM websites WHERE account_id = $1 ORDER BY name`,
+      [ACCOUNT_ID]
+    );
+    res.json({ websites: result.rows });
+  } catch (error) {
+    console.error('GET /websites failed:', error);
+    res.status(500).json({ error: 'Could not load websites' });
+  }
+})
+
 // Front 
 app.post('/ask', async (req, res) => {
   try {
-    const messages = req.body.messages
+    const messages = req.body.messages;
+    const websiteId = req.body.websiteId;
+    const website = await pool.query(
+      'SELECT id FROM websites WHERE id = $1 AND account_id = $2',
+      [websiteId, ACCOUNT_ID]
+    );
+
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: 'Messages must be a non-empty array' });
     }
     const lastMessage = messages.at(-1);
-    if( typeof lastMessage?.content !== 'string' || lastMessage.content.trim() === ""){
+    if (typeof lastMessage?.content !== 'string' || lastMessage.content.trim() === "") {
       return res.status(400).json({ error: "The question musn't be empty" });
     }
+    if (!Number.isInteger(websiteId)) {
+      return res.status(400).json({ error: 'Website ID must be an Integer' })
+    }
+    if (website.rows.length === 0) {
+      return res.status(404).json({ error: 'Website not found' });
+    }
+    res.json({ answer: await askAssistant(messages, websiteId) });
     res.json({ answer: await askAssistant(messages) });
   } catch (error) {
     console.error('POST /ask failed:', error);

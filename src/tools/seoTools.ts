@@ -55,18 +55,18 @@ export const getOpportunitiesDeclaration: Anthropic.Tool = {
   },
 };
 
-export const getOpportunities = async ({ minPosition = 5, maxPosition = 20, minImpressions = 2, resultsNb = 10, startDate, endDate }: OpportunitiesParam) => {
+export const getOpportunities = async (websiteId : number , { minPosition = 5, maxPosition = 20, minImpressions = 2, resultsNb = 10, startDate, endDate }: OpportunitiesParam) => {
   const results = await pool.query(
     `SELECT url, query, SUM(impressions)::int as impressions, SUM(clicks)::int as clicks, ROUND(AVG(position)::numeric, 1)::float AS avg_position
             FROM gsc_daily_metrics as gsc
             JOIN pages as p ON gsc.page_id = p.id 
             JOIN search_queries as sq ON gsc.query_id = sq.id
-            WHERE date BETWEEN $1 AND $2
+            WHERE date BETWEEN $1 AND $2 AND p.website_id = $3
             GROUP BY p.url, sq.query
-            HAVING AVG(gsc.position) BETWEEN $3 AND $4 AND SUM(gsc.impressions) >= $5
+            HAVING AVG(gsc.position) BETWEEN $4 AND $5 AND SUM(gsc.impressions) >= $6
             ORDER BY impressions DESC
-            LIMIT $6`,
-    [startDate, endDate, minPosition, maxPosition, minImpressions, resultsNb]
+            LIMIT $7`,
+    [startDate, endDate, websiteId, minPosition, maxPosition, minImpressions, resultsNb]
   )
   return results.rows;
 }
@@ -91,14 +91,14 @@ export const getPageMetricsDeclaration: Anthropic.Tool = {
   },
 };
 
-export const getPageMetrics = async ({ url, startDate, endDate }: MetricsParam) => {
+export const getPageMetrics = async (websiteId : number, { url, startDate, endDate }: MetricsParam) => {
   const results = await pool.query(
     `SELECT COALESCE(SUM(sessions),0)::int as sessions_sum, COALESCE(SUM(page_views),0)::int as page_views_sum, COALESCE(SUM(active_users),0)::int as active_users_sum
             FROM ga4_daily_metrics as ga4
             JOIN pages as p ON ga4.page_id = p.id 
-            WHERE date BETWEEN $1 AND $2 AND p.url = $3
+            WHERE date BETWEEN $1 AND $2 AND p.url = $3 AND p.website_id = $4
             `,
-    [startDate, endDate, url]
+    [startDate, endDate, url, websiteId]
   )
   return results.rows[0];
 }
