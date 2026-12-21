@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import { pool } from '../db.js';
-import { getOpportunities } from './seoTools.js';
+import { getOpportunities, getPageMetrics } from './seoTools.js';
 
 beforeEach(async () => {
   if (!process.env.DATABASE_URL?.includes('_test')) {
@@ -50,5 +50,30 @@ describe('getOpportunities', () => {
         avg_position: 12,
       },
     ]);
+  });
+});
+
+describe('getPageMetrics', () => {
+  it('returns zeros when the page has no GA4 data', async () => {
+    await pool.query(`INSERT INTO accounts (company, email) VALUES ('Test', 'test@test.fr')`);
+    await pool.query(
+      `INSERT INTO websites (account_id, name, url) VALUES
+         (1, 'Site A', 'https://site-a.fr/')`
+    );
+
+    await pool.query(
+      `INSERT INTO pages (website_id, url) VALUES
+         (1, 'https://site-a.fr/robes/')`
+    );
+
+    const metrics = await getPageMetrics(1, { url: 'https://site-a.fr/robes/', startDate: '2026-11-01', endDate: '2026-11-30' });
+
+    expect(metrics).toEqual(
+      {
+        sessions_sum : 0,
+        page_views_sum : 0,
+        active_users_sum : 0
+      }
+    );
   });
 });
