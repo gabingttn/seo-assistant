@@ -70,6 +70,11 @@ function App() {
     }
   }
 
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); // sinon le navigateur recharge la page
+    handleAsk();
+  };
+
   const handleWebsiteChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     if (messages.length > 0) {
       const ok = window.confirm('Changing the website is gonna erase the conversation. Change anyways ?');
@@ -113,7 +118,7 @@ function App() {
           </div>
           {isLoading && <p className="loading">Chargement...</p>}
           {error && <p className="error">{error}</p>}
-          <div className="ask-form">
+          <form className="ask-form" onSubmit={handleSubmit}>
             <input
               className="ask-input"
               type="text"
@@ -121,10 +126,10 @@ function App() {
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Votre question…"
             />
-            <button className="ask-button" onClick={handleAsk} disabled={isLoading || question.trim() === "" || !websiteId}>
+            <button className="ask-button" type="submit" disabled={isLoading || question.trim() === "" || !websiteId}>
               Ask
             </button>
-          </div>
+          </form>
 
 
 
