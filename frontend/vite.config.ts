@@ -7,6 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/ask': 'http://localhost:3000',
+      '/websites': 'http://localhost:3000',
     },
   },
 })

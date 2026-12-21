@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import './App.css'
@@ -8,11 +8,37 @@ type Message = {
   content: string;
 }
 
+type Website = {
+  id: number;
+  name: string;
+  url: string
+}
+
 function App() {
   const [question, setQuestion] = useState('')
   const [messages, setMessages] = useState<Message[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [websitesList, setWebsitesList] = useState<Website[]>([]);
+  const [websiteId, setWebsiteId] = useState<number | null>(null);
+  useEffect(() => {
+    const loadWebsites = async () => {
+      try {
+        const response = await fetch('/websites');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const data = await response.json();
+        setWebsitesList(data.websites);
+        if (data.websites.length > 0) {
+          setWebsiteId(data.websites[0].id);
+        }
+      } catch (error) {
+        console.error(error)
+        setError('Could not load the websites');
+      }
+    };
+    loadWebsites();
+  }, []);
 
   // Envoie la question au back et stocke la réponse (logique inchangée)
   const handleAsk = async () => {
@@ -25,7 +51,7 @@ function App() {
       const response = await fetch('/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: newMessages }),
+        body: JSON.stringify({ messages: newMessages, websiteId }),
       })
 
       if (!response.ok) {
@@ -44,6 +70,16 @@ function App() {
     }
   }
 
+  const handleWebsiteChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    if (messages.length > 0) {
+      const ok = window.confirm('Changing the website is gonna erase the conversation. Change anyways ?');
+      if (!ok) return; //
+    }
+    setWebsiteId(Number(e.target.value));
+    setMessages([]);
+    setError(null);
+  };
+
   return (
     <>
       <header className="header">
@@ -55,6 +91,19 @@ function App() {
 
       <main className="main">
         <div className="card">
+          <div className="website-select">
+            <label htmlFor="website">Site</label>
+            <select
+              id="website"
+              value={websiteId ?? ''}
+              onChange={handleWebsiteChange}
+              disabled={isLoading || websitesList.length === 0}
+            >
+              {websitesList.map((website) => (
+                <option key={website.id} value={website.id}>{website.name}</option>
+              ))}
+            </select>
+          </div>
           <div className='thread'>
             {messages.map((message, index) => (
               <div className={`message ${message.role} answer`} key={index}>
@@ -72,7 +121,7 @@ function App() {
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Votre question…"
             />
-            <button className="ask-button" onClick={handleAsk} disabled={isLoading || question.trim() === ""}>
+            <button className="ask-button" onClick={handleAsk} disabled={isLoading || question.trim() === "" || !websiteId}>
               Ask
             </button>
           </div>
