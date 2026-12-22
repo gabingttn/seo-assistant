@@ -1,7 +1,7 @@
 import { app } from './app.js';
 import { loadGoogleCredentials, fetchSearchConsoleData, fetchAnalyticsData } from './google.js';
 
-const port = 3000;
+const port = Number(process.env.PORT ?? 3000);
 
 app.listen(port, async () => {
   await loadGoogleCredentials();
