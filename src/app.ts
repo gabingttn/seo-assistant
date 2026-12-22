@@ -8,6 +8,7 @@ import { oauth2Client, scopes } from './google.js';
 
 export const app = express();
 app.use(express.json());
+app.use(express.static('frontend/dist'));
 
 // Santé
 app.get('/health', (req, res) => {
