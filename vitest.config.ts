@@ -7,6 +7,7 @@ if (existsSync('.env.test')) {
 
 export default defineConfig({
   test: {
+    include: ['src/**/*.test.ts'],
     fileParallelism: false,
   },
 });
