@@ -5,15 +5,19 @@ import { encrypt } from './crypto.js';
 import { askAssistant } from './assistant.js';
 import { ACCOUNT_ID } from './config.js';
 import { oauth2Client, scopes } from './google.js';
+import { requirePassword } from './auth.js';
 
 export const app = express();
 app.use(express.json());
-app.use(express.static('frontend/dist'));
 
 // Santé
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
+
+app.use(requirePassword); 
+
+app.use(express.static('frontend/dist'));
 
 app.get('/db-health', async (req, res) => {
   try {
