@@ -15,6 +15,12 @@ export const oauth2Client = new google.auth.OAuth2(
   process.env.GOOGLE_REDIRECT_URI
 );
 
+export const daysAgo = (days : number) => {
+    const date = new Date();
+    date.setDate(date.getDate() - days);
+    return date.toISOString().slice(0, 10);
+}
+
 const searchconsole = google.searchconsole({ version: 'v1', auth: oauth2Client });
 const analyticsdata = google.analyticsdata({ version: 'v1beta', auth: oauth2Client });
 
@@ -46,10 +52,11 @@ export const loadGoogleCredentials = async () => {
     console.log('Google credentials loaded successfully.');
   } catch (error) {
     console.error('Error loading Google credentials:', error);
+    throw error;
   }
 };
 
-export const fetchSearchConsoleData = async () => {
+export const fetchSearchConsoleData = async (startDate : string, endDate: string) => {
   const siteUrl = process.env.GSC_SITE_URL;
   if (!siteUrl) {
     console.log('No GSC website url found');
@@ -61,9 +68,10 @@ export const fetchSearchConsoleData = async () => {
     const searchAnalytics = await searchconsole.searchanalytics.query({
       siteUrl: siteUrl,
       requestBody: {
-        startDate: '2026-09-10',
-        endDate: '2026-12-10',
-        dimensions: ['query', 'page', 'date']
+        startDate: startDate,
+        endDate: endDate,
+        dimensions: ['query', 'page', 'date'],
+        rowLimit: 25000
       }
     });
     const rows = searchAnalytics.data.rows;
@@ -108,10 +116,11 @@ export const fetchSearchConsoleData = async () => {
     }
   } catch (error) {
     console.error('Error loading GSC data:', error);
+    throw error;
   }
 };
 
-export const fetchAnalyticsData = async () => {
+export const fetchAnalyticsData = async (startDate : string, endDate: string) => {
   const siteProperty = process.env.GA4_PROPERTY_ID;
   const siteUrl = process.env.GSC_SITE_URL;
   if (!siteProperty || !siteUrl) {
@@ -125,8 +134,8 @@ export const fetchAnalyticsData = async () => {
       property: `properties/${siteProperty}`,
       requestBody: {
         dateRanges: [{
-          startDate: '2026-11-30',
-          endDate: '2026-12-06'
+          startDate: startDate,
+          endDate: endDate
         }],
         dimensions: [{ name: 'date' }, { name: 'pagePath' }],
         metrics: [{ name: 'sessions' }, { name: 'screenPageViews' }, { name: 'activeUsers' }]
@@ -168,5 +177,6 @@ export const fetchAnalyticsData = async () => {
     }
   } catch (error) {
     console.error('Error loading GA4 data:', error);
+    throw error;
   }
 };
