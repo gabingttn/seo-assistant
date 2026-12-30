@@ -2,10 +2,26 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
 import { getOpportunities, getPageMetrics } from './tools/seoTools.js';
+import { pool } from './db.js';
+import { ACCOUNT_ID } from './config.js';
 
 const WEBSITE_ID = 1; // provisoire, on le règle à la 9.3
 
 const server = new McpServer({ name: 'seo-assistant', version: '1.0.0' });
+
+server.registerTool(
+  'listWebsites',
+  {
+    description: 'Lists the websites available, with their id, name and url. Use it first, to find the id of the website the user is talking about.',
+  },
+  async () => {
+    const result = await pool.query(
+          `SELECT id::int, name, url FROM websites WHERE account_id = $1 ORDER BY name`,
+          [ACCOUNT_ID]
+    );
+    return { content: [{ type: 'text', text: JSON.stringify(result.rows) }] };
+  }
+);
 
 server.registerTool(
     'getOpportunities',
